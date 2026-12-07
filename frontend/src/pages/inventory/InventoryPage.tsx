@@ -1,0 +1,392 @@
+import { useMemo, useState } from 'react'
+import {
+  buildProductSummaries,
+  CATEGORY_LABELS,
+  ExpiryBadge,
+  formatDateRu,
+  formatQty,
+  MOCK_BATCHES,
+  MOCK_PRODUCTS,
+  STATUS_RANK,
+  type BatchWithMeta,
+  type ProductSummary,
+} from '@/entities/product'
+import {
+  InventoryFilters,
+  type InventoryFilterState,
+  type StatusCounts,
+} from '@/features/inventory-filter'
+import { PageHeader } from '@/shared/ui'
+import './InventoryPage.scss'
+
+const INITIAL_FILTERS: InventoryFilterState = {
+  query: '',
+  status: 'all',
+  category: 'all',
+  view: 'products',
+}
+
+interface FlatBatchRow {
+  product: ProductSummary
+  batch: BatchWithMeta
+}
+
+export function InventoryPage() {
+  const [filters, setFilters] = useState<InventoryFilterState>(INITIAL_FILTERS)
+
+  const summaries = useMemo(
+    () =>
+      buildProductSummaries(MOCK_PRODUCTS, MOCK_BATCHES).sort(
+        (a, b) => STATUS_RANK[a.worstStatus] - STATUS_RANK[b.worstStatus],
+      ),
+    [],
+  )
+
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () =>
+      new Set(
+        summaries
+          .filter((item) => item.worstStatus === 'expired')
+          .map((item) => item.id),
+      ),
+  )
+
+  const stats = useMemo(() => {
+    let totalBatches = 0
+    let expiredProducts = 0
+    let expiringProducts = 0
+
+    for (const item of summaries) {
+      totalBatches += item.batches.length
+      if (item.worstStatus === 'expired') expiredProducts += 1
+      if (item.worstStatus === 'expiring') expiringProducts += 1
+    }
+
+    return {
+      totalProducts: summaries.length,
+      totalBatches,
+      expiredProducts,
+      expiringProducts,
+    }
+  }, [summaries])
+
+  const statusCounts: StatusCounts = useMemo(() => {
+    if (filters.view === 'batches') {
+      const all = summaries.flatMap((s) => s.batches)
+      return {
+        all: all.length,
+        expired: all.filter((b) => b.status === 'expired').length,
+        expiring: all.filter((b) => b.status === 'expiring').length,
+        ok: all.filter((b) => b.status === 'ok').length,
+      }
+    }
+
+    return {
+      all: summaries.length,
+      expired: summaries.filter((s) => s.worstStatus === 'expired').length,
+      expiring: summaries.filter((s) => s.worstStatus === 'expiring').length,
+      ok: summaries.filter((s) => s.worstStatus === 'ok').length,
+    }
+  }, [filters.view, summaries])
+
+  const queryNorm = filters.query.trim().toLowerCase()
+
+  const filteredProducts = useMemo(() => {
+    return summaries.filter((product) => {
+      if (filters.category !== 'all' && product.category !== filters.category) {
+        return false
+      }
+      if (filters.status !== 'all' && product.worstStatus !== filters.status) {
+        return false
+      }
+      if (!queryNorm) return true
+
+      const nameMatch = product.name.toLowerCase().includes(queryNorm)
+      const batchMatch = product.batches.some((b) =>
+        b.deliveryNumber.toLowerCase().includes(queryNorm),
+      )
+      return nameMatch || batchMatch
+    })
+  }, [filters.category, filters.status, queryNorm, summaries])
+
+  const filteredBatches: FlatBatchRow[] = useMemo(() => {
+    const rows: FlatBatchRow[] = []
+
+    for (const product of summaries) {
+      if (filters.category !== 'all' && product.category !== filters.category) {
+        continue
+      }
+      const productNameMatch = queryNorm
+        ? product.name.toLowerCase().includes(queryNorm)
+        : true
+
+      for (const batch of product.batches) {
+        if (filters.status !== 'all' && batch.status !== filters.status) {
+          continue
+        }
+        if (queryNorm) {
+          const batchMatch = batch.deliveryNumber.toLowerCase().includes(queryNorm)
+          if (!productNameMatch && !batchMatch) continue
+        }
+        rows.push({ product, batch })
+      }
+    }
+
+    return rows.sort((a, b) => a.batch.daysLeft - b.batch.daysLeft)
+  }, [filters.category, filters.status, queryNorm, summaries])
+
+  const toggleProduct = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  const resetFilters = () => setFilters(INITIAL_FILTERS)
+
+  const hasResults =
+    filters.view === 'products'
+      ? filteredProducts.length > 0
+      : filteredBatches.length > 0
+
+  return (
+    <div className="inventory-page">
+      <PageHeader
+        title="Остатки и партии"
+        subtitle={'Складские запасы продуктов, сроки годности и\u00A0контроль просрочки'}
+        actions={
+          <div className="inventory-page__stats" aria-label="Сводка по складу">
+            <button
+              type="button"
+              className="inventory-page__stat"
+              onClick={() => setFilters((f) => ({ ...f, status: 'all' }))}
+            >
+              <span className="inventory-page__stat-value">{stats.totalProducts}</span>
+              <span className="inventory-page__stat-label">продуктов</span>
+            </button>
+            <button
+              type="button"
+              className="inventory-page__stat"
+              onClick={() => setFilters((f) => ({ ...f, view: 'batches', status: 'all' }))}
+            >
+              <span className="inventory-page__stat-value">{stats.totalBatches}</span>
+              <span className="inventory-page__stat-label">партий</span>
+            </button>
+            <button
+              type="button"
+              className="inventory-page__stat inventory-page__stat--warn"
+              onClick={() => setFilters((f) => ({ ...f, status: 'expiring' }))}
+            >
+              <span className="inventory-page__stat-value">{stats.expiringProducts}</span>
+              <span className="inventory-page__stat-label">истекают</span>
+            </button>
+            <button
+              type="button"
+              className="inventory-page__stat inventory-page__stat--danger"
+              onClick={() => setFilters((f) => ({ ...f, status: 'expired' }))}
+            >
+              <span className="inventory-page__stat-value">{stats.expiredProducts}</span>
+              <span className="inventory-page__stat-label">просрочено</span>
+            </button>
+          </div>
+        }
+      />
+
+      <InventoryFilters
+        value={filters}
+        counts={statusCounts}
+        onChange={setFilters}
+      />
+
+      {!hasResults ? (
+        <div className="inventory-page__empty">
+          <p className="inventory-page__empty-title">Ничего не найдено</p>
+          <p className="inventory-page__empty-text">
+            Попробуйте изменить запрос или{'\u00A0'}сбросить активные фильтры.
+          </p>
+          <button
+            type="button"
+            className="inventory-page__reset-btn"
+            onClick={resetFilters}
+          >
+            Сбросить фильтры
+          </button>
+        </div>
+      ) : filters.view === 'products' ? (
+        <div className="inventory-list">
+          {filteredProducts.map((product) => {
+            const isExpanded = expandedIds.has(product.id) || Boolean(queryNorm)
+            const isExpired = product.worstStatus === 'expired'
+
+            return (
+              <article
+                key={product.id}
+                className={`inventory-item inventory-item--${product.worstStatus}`}
+              >
+                <div className="inventory-item__main">
+                  <div className="inventory-item__product">
+                    <div className="inventory-item__thumb">
+                      <img src={product.image} alt={product.name} loading="lazy" />
+                    </div>
+                    <div className="inventory-item__meta">
+                      <h2 className="inventory-item__name">{product.name}</h2>
+                      <span className="inventory-item__category">
+                        {CATEGORY_LABELS[product.category]}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="inventory-item__qty">
+                    <span className="inventory-item__qty-main">
+                      {formatQty(product.validQuantity, product.unit)}
+                    </span>
+                    <span className="inventory-item__qty-sub">
+                      {isExpired
+                        ? `списать: ${formatQty(product.expiredQuantity, product.unit)}`
+                        : `годный остаток`}
+                    </span>
+                  </div>
+
+                  <div className="inventory-item__expiry">
+                    {product.nearestDaysLeft !== null && product.nearestExpiry ? (
+                      <>
+                        <ExpiryBadge
+                          daysLeft={product.nearestDaysLeft}
+                          status={product.worstStatus}
+                        />
+                        <span className="inventory-item__expiry-date">
+                          до {formatDateRu(product.nearestExpiry)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="inventory-item__expiry-date">Нет партий</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="inventory-item__toggle"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleProduct(product.id)}
+                  >
+                    <span>Партии: {product.batches.length}</span>
+                    <svg
+                      className={`inventory-item__chevron${isExpanded ? ' is-open' : ''}`}
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                </div>
+
+                {isExpanded && (
+                  <div className="inventory-batches">
+                    <div className="inventory-batches__head" aria-hidden="true">
+                      <span>Поставка</span>
+                      <span>Приёмка</span>
+                      <span>Количество</span>
+                      <span>Годен до</span>
+                      <span>Состояние</span>
+                    </div>
+                    {product.batches.map((batch) => (
+                      <div
+                        key={batch.id}
+                        className={`inventory-batches__row inventory-batches__row--${batch.status}`}
+                      >
+                        <div className="inventory-batches__delivery">
+                          <span className="inventory-batches__code">
+                            {batch.deliveryNumber}
+                          </span>
+                          {batch.isFifoNext && (
+                            <span className="inventory-batches__fifo">
+                              1-я в{'\u00A0'}списание
+                            </span>
+                          )}
+                        </div>
+                        <span className="inventory-batches__cell" data-label="Приёмка">
+                          {formatDateRu(batch.receivedAt)}
+                        </span>
+                        <span
+                          className="inventory-batches__cell inventory-batches__cell--strong"
+                          data-label="Количество"
+                        >
+                          {formatQty(batch.quantity, product.unit)}
+                        </span>
+                        <span className="inventory-batches__cell" data-label="Годен до">
+                          {formatDateRu(batch.expiresAt)}
+                        </span>
+                        <div className="inventory-batches__status">
+                          <ExpiryBadge daysLeft={batch.daysLeft} status={batch.status} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="batch-list">
+          <div className="batch-list__head" aria-hidden="true">
+            <span>Продукт</span>
+            <span>Поставка</span>
+            <span>Количество</span>
+            <span>Годен до</span>
+            <span>Состояние</span>
+          </div>
+          {filteredBatches.map(({ product, batch }) => (
+            <div
+              key={batch.id}
+              className={`batch-list__row batch-list__row--${batch.status}`}
+            >
+              <div className="batch-list__product">
+                <div className="batch-list__thumb">
+                  <img src={product.image} alt={product.name} loading="lazy" />
+                </div>
+                <div>
+                  <div className="batch-list__name">{product.name}</div>
+                  <div className="batch-list__cat">
+                    {CATEGORY_LABELS[product.category]}
+                  </div>
+                </div>
+              </div>
+
+              <div className="batch-list__delivery" data-label="Поставка">
+                <span>{batch.deliveryNumber}</span>
+                {batch.isFifoNext && (
+                  <span className="inventory-batches__fifo">1-я в{'\u00A0'}списание</span>
+                )}
+              </div>
+
+              <span className="batch-list__qty" data-label="Количество">
+                {formatQty(batch.quantity, product.unit)}
+              </span>
+
+              <span className="batch-list__date" data-label="Годен до">
+                {formatDateRu(batch.expiresAt)}
+              </span>
+
+              <div className="batch-list__status">
+                <ExpiryBadge daysLeft={batch.daysLeft} status={batch.status} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
