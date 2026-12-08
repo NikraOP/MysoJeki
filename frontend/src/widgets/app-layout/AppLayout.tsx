@@ -65,12 +65,12 @@ export function AppLayout({ activeRoute, onNavigate, children }: AppLayoutProps)
           })}
         </nav>
 
-        <div className="app-layout__dock-foot" aria-label="Этап разработки">
+        <div className="app-layout__dock-foot" aria-label="Склад и учёт">
           <span className="app-layout__dock-icon-box">
             <SlidersIcon />
           </span>
           <span className="app-layout__dock-label app-layout__dock-foot-text">
-            Этап 2 / Макет
+            Склад / учёт
           </span>
         </div>
       </aside>

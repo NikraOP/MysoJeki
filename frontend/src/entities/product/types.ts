@@ -43,3 +43,22 @@ export interface ProductSummary extends Product {
   nearestExpiry: string | null
   nearestDaysLeft: number | null
 }
+
+export interface DeliveryItemInput {
+  productId: string
+  quantity: number
+  expiresAt: string
+}
+
+export interface CreateDeliveryInput {
+  deliveryNumber: string
+  receivedAt: string
+  items: DeliveryItemInput[]
+}
+
+export interface DeliveryRecord {
+  id: string
+  deliveryNumber: string
+  receivedAt: string
+  batches: ProductBatch[]
+}

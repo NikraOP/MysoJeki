@@ -5,9 +5,8 @@ import {
   ExpiryBadge,
   formatDateRu,
   formatQty,
-  MOCK_BATCHES,
-  MOCK_PRODUCTS,
   STATUS_RANK,
+  useWarehouse,
   type BatchWithMeta,
   type ProductSummary,
 } from '@/entities/product'
@@ -34,12 +33,14 @@ interface FlatBatchRow {
 export function InventoryPage() {
   const [filters, setFilters] = useState<InventoryFilterState>(INITIAL_FILTERS)
 
+  const { products, batches } = useWarehouse()
+
   const summaries = useMemo(
     () =>
-      buildProductSummaries(MOCK_PRODUCTS, MOCK_BATCHES).sort(
+      buildProductSummaries(products, batches).sort(
         (a, b) => STATUS_RANK[a.worstStatus] - STATUS_RANK[b.worstStatus],
       ),
-    [],
+    [products, batches],
   )
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(

@@ -1,3 +1,4 @@
+import { WarehouseProvider } from '@/entities/product'
 import { DeliveriesPage } from '@/pages/deliveries'
 import { DishesPage } from '@/pages/dishes'
 import { InventoryPage } from '@/pages/inventory'
@@ -22,9 +23,11 @@ function App() {
   const [route, navigate] = useHashRoute()
 
   return (
-    <AppLayout activeRoute={route} onNavigate={navigate}>
-      {renderPage(route)}
-    </AppLayout>
+    <WarehouseProvider>
+      <AppLayout activeRoute={route} onNavigate={navigate}>
+        {renderPage(route)}
+      </AppLayout>
+    </WarehouseProvider>
   )
 }
 
