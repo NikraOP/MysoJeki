@@ -82,4 +82,13 @@ public class Batch {
     public LocalDate getExpiresAt() {
         return expiresAt;
     }
+
+    // Списание при заказе. Нельзя списать больше, чем осталось в партии.
+    public void takeQuantity(int quantity) {
+        if (quantity <= 0 || quantity > remainingQuantity) {
+            throw new IllegalStateException(
+                    "Нельзя списать " + quantity + " из партии с остатком " + remainingQuantity);
+        }
+        this.remainingQuantity -= quantity;
+    }
 }
