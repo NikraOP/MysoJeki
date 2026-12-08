@@ -6,8 +6,11 @@ import './AddDeliveryForm.scss'
 interface AddDeliveryFormProps {
   products: Product[]
   suggestedNumber: string
-  onSubmit: (input: CreateDeliveryInput) => void
+  isSubmitting: boolean
+  onSubmit: (input: CreateDeliveryInput) => Promise<void>
 }
+
+const MS_PER_DAY = 86_400_000
 
 function formatIsoOffset(daysOffset: number): string {
   const date = new Date()
@@ -16,6 +19,14 @@ function formatIsoOffset(daysOffset: number): string {
   const m = String(date.getMonth() + 1).padStart(2, '0')
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
+}
+
+function calcShelfLifeDays(receivedAt: string, expiresAt: string): number {
+  const [ry, rm, rd] = receivedAt.split('-').map(Number)
+  const [ey, em, ed] = expiresAt.split('-').map(Number)
+  const start = new Date(ry, rm - 1, rd).getTime()
+  const end = new Date(ey, em - 1, ed).getTime()
+  return Math.round((end - start) / MS_PER_DAY)
 }
 
 let rowSeq = 1
@@ -46,22 +57,24 @@ function validateDelivery(
   const items = []
   for (let i = 0; i < rows.length; i += 1) {
     const { productId, quantity, expiresAt } = rows[i]
-    const qty = Number(quantity.replace(',', '.'))
+    const qty = Number(quantity)
     const num = i + 1
 
     if (!productId) return { ok: false, error: `Выберите продукт в строке ${num}.` }
-    if (!Number.isFinite(qty) || qty <= 0) {
-      return { ok: false, error: `Укажите количество больше 0 в строке ${num}.` }
+    if (!Number.isInteger(qty) || qty < 1) {
+      return { ok: false, error: `Укажите целое количество больше 0 в строке ${num}.` }
     }
     if (!expiresAt) return { ok: false, error: `Укажите срок годности в строке ${num}.` }
-    if (expiresAt < receivedAt) {
+
+    const shelfLifeDays = calcShelfLifeDays(receivedAt, expiresAt)
+    if (shelfLifeDays < 1) {
       return {
         ok: false,
-        error: `Срок годности в строке ${num} не может быть раньше даты приёмки.`,
+        error: `Срок годности в строке ${num} должен быть хотя бы на 1 день позже даты приёмки.`,
       }
     }
 
-    items.push({ productId, quantity: qty, expiresAt })
+    items.push({ productId, quantity: qty, expiresAt, shelfLifeDays })
   }
 
   return { ok: true, data: { deliveryNumber: cleanNumber, receivedAt, items } }
@@ -70,6 +83,7 @@ function validateDelivery(
 export function AddDeliveryForm({
   products,
   suggestedNumber,
+  isSubmitting,
   onSubmit,
 }: AddDeliveryFormProps) {
   const defaultProductId = products[0]?.id ?? ''
@@ -81,7 +95,6 @@ export function AddDeliveryForm({
   const [error, setError] = useState<string | null>(null)
 
   const deliveryNumber = customNumber ?? suggestedNumber
-
   const unitByProduct = new Map(products.map((p) => [p.id, p.unit]))
 
   const updateRow = (rowId: string, patch: Partial<DeliveryDraftRow>) => {
@@ -104,23 +117,28 @@ export function AddDeliveryForm({
     setRows((prev) => prev.filter((row) => row.rowId !== rowId))
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    const result = validateDelivery(deliveryNumber, receivedAt, rows)
+    if (isSubmitting) return
 
+    const result = validateDelivery(deliveryNumber, receivedAt, rows)
     if (!result.ok) {
       setError(result.error)
       return
     }
 
-    onSubmit(result.data)
-    setError(null)
-    setCustomNumber(null)
-    setRows([createDraftRow(defaultProductId)])
+    try {
+      await onSubmit(result.data)
+      setError(null)
+      setCustomNumber(null)
+      setRows([createDraftRow(defaultProductId)])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сохранить поставку')
+    }
   }
 
   return (
-    <form className="add-delivery-form" onSubmit={handleSubmit} noValidate>
+    <form className="add-delivery-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
       <div className="add-delivery-form__head">
         <h2 className="add-delivery-form__title">Новая поставка</h2>
         <span className="add-delivery-form__hint">
@@ -139,7 +157,7 @@ export function AddDeliveryForm({
               setError(null)
               setCustomNumber(e.target.value)
             }}
-            placeholder="Например, П-2413"
+            placeholder="Например, П-001"
           />
         </label>
 
@@ -166,7 +184,13 @@ export function AddDeliveryForm({
         </div>
 
         {rows.map((row, idx) => {
-          const unit = unitByProduct.get(row.productId) ?? 'кг'
+          const activeProductId = row.productId || defaultProductId
+          const unit = unitByProduct.get(activeProductId) ?? 'г'
+          const shelfDays =
+            receivedAt && row.expiresAt
+              ? calcShelfLifeDays(receivedAt, row.expiresAt)
+              : null
+
           return (
             <div key={row.rowId} className="add-delivery-form__row">
               <label className="add-delivery-form__field">
@@ -175,7 +199,7 @@ export function AddDeliveryForm({
                 </span>
                 <select
                   className="add-delivery-form__control"
-                  value={row.productId}
+                  value={activeProductId}
                   onChange={(e) => updateRow(row.rowId, { productId: e.target.value })}
                   aria-label={`Продукт в строке ${idx + 1}`}
                 >
@@ -192,13 +216,13 @@ export function AddDeliveryForm({
                 <div className="add-delivery-form__qty-wrap">
                   <input
                     type="number"
-                    min="0.1"
-                    step="0.1"
-                    inputMode="decimal"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
                     className="add-delivery-form__control add-delivery-form__control--qty"
                     value={row.quantity}
                     onChange={(e) => updateRow(row.rowId, { quantity: e.target.value })}
-                    placeholder="0.0"
+                    placeholder="1000"
                     aria-label={`Количество в строке ${idx + 1}`}
                   />
                   <span className="add-delivery-form__unit">{unit}</span>
@@ -206,7 +230,9 @@ export function AddDeliveryForm({
               </label>
 
               <label className="add-delivery-form__field">
-                <span className="add-delivery-form__row-label">Годен до</span>
+                <span className="add-delivery-form__row-label">
+                  Годен до {shelfDays !== null && shelfDays > 0 ? `(${shelfDays} дн.)` : ''}
+                </span>
                 <input
                   type="date"
                   className="add-delivery-form__control"
@@ -220,7 +246,7 @@ export function AddDeliveryForm({
                 type="button"
                 className="add-delivery-form__remove"
                 onClick={() => removeRow(row.rowId)}
-                disabled={rows.length <= 1}
+                disabled={rows.length <= 1 || isSubmitting}
                 aria-label={`Удалить строку ${idx + 1}`}
                 title="Удалить строку"
               >
@@ -253,6 +279,7 @@ export function AddDeliveryForm({
           type="button"
           className="add-delivery-form__btn add-delivery-form__btn--secondary"
           onClick={addRow}
+          disabled={isSubmitting}
         >
           <svg
             width="16"
@@ -272,8 +299,9 @@ export function AddDeliveryForm({
         <button
           type="submit"
           className="add-delivery-form__btn add-delivery-form__btn--primary"
+          disabled={isSubmitting || products.length === 0}
         >
-          Оформить поставку
+          {isSubmitting ? 'Сохраняем...' : 'Оформить поставку'}
         </button>
       </div>
     </form>

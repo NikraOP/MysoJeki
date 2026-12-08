@@ -175,9 +175,14 @@
       background: var(--brand-600);
       color: var(--text-on-dark);
 
-      &:hover {
+      &:hover:not(:disabled) {
         background: var(--brand-700);
         transform: translateY(-1px);
+      }
+
+      &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
       }
     }
   }

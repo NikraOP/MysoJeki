@@ -221,6 +221,9 @@
     color: var(--text-on-dark);
     font-size: 14px;
     font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
     &:hover {
       background: var(--brand-700);

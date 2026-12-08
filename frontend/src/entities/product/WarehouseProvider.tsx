@@ -1,67 +1,239 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { MOCK_BATCHES, MOCK_PRODUCTS } from './mockData'
-import type { CreateDeliveryInput, DeliveryRecord, Product, ProductBatch } from './types'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  ApiError,
+  createOrder,
+  createSupply,
+  fetchBatches,
+  fetchDishes,
+  fetchProducts,
+  fetchStopList,
+  type ApiDish,
+  type ApiMissingIngredient,
+} from '@/shared/api'
+import { getProductMeta } from './productMeta'
+import type {
+  CreateDeliveryInput,
+  DeliveryRecord,
+  OrderSubmitItem,
+  OrderSubmitResult,
+  Product,
+  ProductBatch,
+  WriteOffShortage,
+} from './types'
 import { WarehouseContext } from './warehouseContext'
 
-function buildInitialDeliveries(batches: ProductBatch[]): DeliveryRecord[] {
-  const byNumber: Record<string, DeliveryRecord> = {}
+interface LocalBatchMeta {
+  deliveryNumber: string
+  receivedAt: string
+}
 
-  for (const batch of batches) {
-    const existing = byNumber[batch.deliveryNumber]
-    if (existing) {
-      existing.batches.push(batch)
-    } else {
-      byNumber[batch.deliveryNumber] = {
-        id: `del-${batch.deliveryNumber}`,
-        deliveryNumber: batch.deliveryNumber,
-        receivedAt: batch.receivedAt,
-        batches: [batch],
-      }
+function formatApiError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.details && typeof err.details === 'object' && !Array.isArray(err.details)) {
+      const parts = Object.values(err.details as Record<string, unknown>)
+        .map((val) => (Array.isArray(val) ? val.join(', ') : String(val)))
+        .filter(Boolean)
+      if (parts.length > 0) return `${err.message}: ${parts.join('; ')}`
     }
+    return err.message
   }
+  return err instanceof Error ? err.message : 'Неизвестная ошибка сервера'
+}
 
-  return Object.values(byNumber).sort(
-    (a, b) =>
-      b.receivedAt.localeCompare(a.receivedAt) ||
-      b.deliveryNumber.localeCompare(a.deliveryNumber),
-  )
+function parseShortages(details: unknown, unitByProduct: Map<string, string>): WriteOffShortage[] {
+  if (!Array.isArray(details)) return []
+  return details.map((raw) => {
+    const item = raw as ApiMissingIngredient
+    const productId = String(item.productId)
+    return {
+      productId,
+      productName: item.name,
+      unit: unitByProduct.get(productId) ?? 'г',
+      required: item.required,
+      available: item.available,
+      shortage: Math.max(0, item.required - item.available),
+    }
+  })
 }
 
 export function WarehouseProvider({ children }: { children: ReactNode }) {
-  const [products] = useState<Product[]>(MOCK_PRODUCTS)
-  const [batches, setBatches] = useState<ProductBatch[]>(MOCK_BATCHES)
-  const [deliveries, setDeliveries] = useState<DeliveryRecord[]>(() =>
-    buildInitialDeliveries(MOCK_BATCHES),
-  )
+  const [products, setProducts] = useState<Product[]>([])
+  const [batches, setBatches] = useState<ProductBatch[]>([])
+  const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([])
+  const [dishes, setDishes] = useState<ApiDish[]>([])
+  const [stopList, setStopList] = useState<ApiDish[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const batchMetaRef = useRef<Record<string, LocalBatchMeta>>({})
 
-  const addDelivery = useCallback((input: CreateDeliveryInput): DeliveryRecord => {
-    const stamp = Date.now()
-    const deliveryNumber = input.deliveryNumber.trim()
+  const fetchSnapshot = useCallback(async () => {
+    const [apiProducts, apiBatches, apiDishes, apiStopList] = await Promise.all([
+      fetchProducts(),
+      fetchBatches(),
+      fetchDishes(),
+      fetchStopList(),
+    ])
 
-    const createdBatches: ProductBatch[] = input.items.map((item, idx) => ({
-      id: `b-${stamp}-${idx}`,
-      productId: item.productId,
-      deliveryNumber,
-      receivedAt: input.receivedAt,
-      expiresAt: item.expiresAt,
-      quantity: Math.round(item.quantity * 10) / 10,
-    }))
-
-    const record: DeliveryRecord = {
-      id: `del-${stamp}`,
-      deliveryNumber,
-      receivedAt: input.receivedAt,
-      batches: createdBatches,
+    return {
+      products: apiProducts.map((p) => {
+        const meta = getProductMeta(p.id, p.name)
+        return {
+          id: String(p.id),
+          name: p.name,
+          category: meta.category,
+          unit: p.unit,
+          image: meta.image,
+        }
+      }),
+      batches: apiBatches.map((b) => {
+        const id = String(b.batchId)
+        const local = batchMetaRef.current[id]
+        return {
+          id,
+          productId: String(b.productId),
+          deliveryNumber: local?.deliveryNumber ?? `Партия #${id}`,
+          receivedAt: local?.receivedAt ?? null,
+          expiresAt: b.expiresAt,
+          quantity: b.quantity,
+          serverDaysLeft: b.daysLeft,
+        }
+      }),
+      dishes: apiDishes,
+      stopList: apiStopList,
     }
-
-    setBatches((prev) => [...createdBatches, ...prev])
-    setDeliveries((prev) => [record, ...prev])
-    return record
   }, [])
 
+  const applySnapshot = useCallback(
+    (data: Awaited<ReturnType<typeof fetchSnapshot>>) => {
+      setProducts(data.products)
+      setBatches(data.batches)
+      setDishes(data.dishes)
+      setStopList(data.stopList)
+      setError(null)
+    },
+    [],
+  )
+
+  const refresh = useCallback(async () => {
+    setError(null)
+    try {
+      const data = await fetchSnapshot()
+      applySnapshot(data)
+    } catch (err) {
+      setError(formatApiError(err))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [applySnapshot, fetchSnapshot])
+
+  useEffect(() => {
+    let active = true
+    fetchSnapshot()
+      .then((data) => {
+        if (active) applySnapshot(data)
+      })
+      .catch((err: unknown) => {
+        if (active) setError(formatApiError(err))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [applySnapshot, fetchSnapshot])
+
+  const addDelivery = useCallback(
+    async (input: CreateDeliveryInput): Promise<DeliveryRecord> => {
+      const deliveryNumber = input.deliveryNumber.trim()
+      try {
+        const res = await createSupply({
+          number: deliveryNumber,
+          supplyDate: input.receivedAt,
+          items: input.items.map((item) => ({
+            productId: Number(item.productId),
+            quantity: Math.round(item.quantity),
+            shelfLifeDays: item.shelfLifeDays,
+          })),
+        })
+
+        const createdBatches: ProductBatch[] = res.batches.map((b) => {
+          const id = String(b.batchId)
+          batchMetaRef.current[id] = {
+            deliveryNumber,
+            receivedAt: input.receivedAt,
+          }
+          return {
+            id,
+            productId: String(b.productId),
+            deliveryNumber,
+            receivedAt: input.receivedAt,
+            expiresAt: b.expiresAt,
+            quantity: b.quantity,
+          }
+        })
+
+        const record: DeliveryRecord = {
+          id: String(res.supplyId),
+          deliveryNumber,
+          receivedAt: input.receivedAt,
+          batches: createdBatches,
+        }
+
+        setDeliveries((prev) => [record, ...prev])
+        await refresh()
+        return record
+      } catch (err) {
+        throw new Error(formatApiError(err))
+      }
+    },
+    [refresh],
+  )
+
+  const placeOrder = useCallback(
+    async (items: OrderSubmitItem[]): Promise<OrderSubmitResult> => {
+      const unitByProduct = new Map(products.map((p) => [p.id, p.unit]))
+      try {
+        const res = await createOrder({
+          items: items.map((i) => ({
+            dishId: Number(i.dishId),
+            quantity: i.quantity,
+          })),
+        })
+        await refresh()
+        return { ok: true, orderId: res.orderId, items: res.items }
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'INSUFFICIENT_INGREDIENTS') {
+          return {
+            ok: false,
+            reason: err.message,
+            shortages: parseShortages(err.details, unitByProduct),
+          }
+        }
+        return {
+          ok: false,
+          reason: formatApiError(err),
+          shortages: [],
+        }
+      }
+    },
+    [products, refresh],
+  )
+
   const value = useMemo(
-    () => ({ products, batches, deliveries, addDelivery }),
-    [products, batches, deliveries, addDelivery],
+    () => ({
+      products,
+      batches,
+      deliveries,
+      dishes,
+      stopList,
+      isLoading,
+      error,
+      refresh,
+      addDelivery,
+      placeOrder,
+    }),
+    [products, batches, deliveries, dishes, stopList, isLoading, error, refresh, addDelivery, placeOrder],
   )
 
   return <WarehouseContext.Provider value={value}>{children}</WarehouseContext.Provider>

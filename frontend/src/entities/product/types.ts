@@ -1,6 +1,6 @@
 export type ProductCategory = 'meat' | 'vegetables' | 'greens' | 'dairy'
 
-export type ProductUnit = 'кг' | 'л'
+export type ProductUnit = string
 
 export type ExpiryStatus = 'expired' | 'expiring' | 'ok'
 
@@ -23,9 +23,10 @@ export interface ProductBatch {
   id: string
   productId: string
   deliveryNumber: string
-  receivedAt: string
+  receivedAt: string | null
   expiresAt: string
   quantity: number
+  serverDaysLeft?: number
 }
 
 export interface BatchWithMeta extends ProductBatch {
@@ -49,6 +50,7 @@ export interface DeliveryItemInput {
   productId: string
   quantity: number
   expiresAt: string
+  shelfLifeDays: number
 }
 
 export interface CreateDeliveryInput {
@@ -63,3 +65,27 @@ export interface DeliveryRecord {
   receivedAt: string
   batches: ProductBatch[]
 }
+
+export interface WriteOffShortage {
+  productId: string
+  productName: string
+  unit: ProductUnit
+  required: number
+  available: number
+  shortage: number
+}
+
+export interface OrderSubmitItem {
+  dishId: string
+  quantity: number
+}
+
+export interface OrderAcceptedItem {
+  dishId: number
+  name: string
+  quantity: number
+}
+
+export type OrderSubmitResult =
+  | { ok: true; orderId: number; items: OrderAcceptedItem[] }
+  | { ok: false; reason: string; shortages: WriteOffShortage[] }

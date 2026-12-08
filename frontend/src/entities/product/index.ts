@@ -7,7 +7,7 @@ export {
   getExpiryStatus,
   STATUS_RANK,
 } from './expiry'
-export { MOCK_BATCHES, MOCK_PRODUCTS } from './mockData'
+export { getProductMeta } from './productMeta'
 export { CATEGORY_LABELS } from './types'
 export type {
   BatchWithMeta,
@@ -15,11 +15,15 @@ export type {
   DeliveryItemInput,
   DeliveryRecord,
   ExpiryStatus,
+  OrderAcceptedItem,
+  OrderSubmitItem,
+  OrderSubmitResult,
   Product,
   ProductBatch,
   ProductCategory,
   ProductSummary,
   ProductUnit,
+  WriteOffShortage,
 } from './types'
 export { ExpiryBadge } from './ui/ExpiryBadge'
 export { getNextDeliveryNumber, useWarehouse } from './warehouseContext'

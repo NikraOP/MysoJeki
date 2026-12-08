@@ -51,6 +51,18 @@
     color: var(--text-muted);
   }
 
+  &__notice {
+    background: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
   &__empty {
     background: var(--bg-subtle);
     border-radius: var(--radius-md);
@@ -83,6 +95,9 @@
     color: var(--text-on-dark);
     font-size: 14px;
     font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     transition: background-color 260ms var(--ease);
 
     &:hover {
@@ -226,8 +241,13 @@
       background-color 220ms var(--ease),
       border-color 220ms var(--ease);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--bg-subtle);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
     }
   }
 

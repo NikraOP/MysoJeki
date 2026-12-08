@@ -9,8 +9,8 @@ import type {
 
 const MS_PER_DAY = 86_400_000
 
-function round1(value: number): number {
-  return Math.round(value * 10) / 10
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
 }
 
 function parseLocalMidnight(iso: string): number {
@@ -49,7 +49,7 @@ export function formatDateRu(iso: string): string {
 }
 
 export function formatQty(quantity: number, unit: ProductUnit): string {
-  return `${round1(quantity)}\u00A0${unit}`
+  return `${round2(quantity)}\u00A0${unit}`
 }
 
 export const STATUS_RANK: Record<ExpiryStatus, number> = {
@@ -64,7 +64,10 @@ function prepareProductBatches(
 ): BatchWithMeta[] {
   const batches = rawBatches
     .map((batch) => {
-      const daysLeft = getDaysLeft(batch.expiresAt, today)
+      const daysLeft =
+        typeof batch.serverDaysLeft === 'number'
+          ? batch.serverDaysLeft
+          : getDaysLeft(batch.expiresAt, today)
       return {
         ...batch,
         daysLeft,
@@ -72,7 +75,7 @@ function prepareProductBatches(
         isFifoNext: false,
       }
     })
-    .sort((a, b) => a.daysLeft - b.daysLeft)
+    .sort((a, b) => a.daysLeft - b.daysLeft || Number(a.id) - Number(b.id))
 
   const fifoBatch = batches.find((batch) => batch.daysLeft >= 0)
   if (fifoBatch) {
@@ -109,13 +112,13 @@ export function buildProductSummaries(
       }
     }
 
-    const valid = round1(validQuantity)
-    const expired = round1(expiredQuantity)
+    const valid = round2(validQuantity)
+    const expired = round2(expiredQuantity)
 
     return {
       ...product,
       batches: productBatches,
-      totalQuantity: round1(valid + expired),
+      totalQuantity: round2(valid + expired),
       validQuantity: valid,
       expiredQuantity: expired,
       worstStatus: nearest?.status ?? 'ok',
