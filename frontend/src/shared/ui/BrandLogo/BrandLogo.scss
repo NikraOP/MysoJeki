@@ -1,0 +1,91 @@
+.brand-logo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+
+  &--mobile {
+    height: 38px;
+
+    .brand-logo__stage {
+      height: 100%;
+      width: auto;
+      aspect-ratio: 732 / 408;
+    }
+  }
+
+  &--dock {
+    width: 100%;
+    height: 100%;
+    justify-content: flex-start;
+  }
+
+  &__mark {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+    background: var(--brand-900);
+    box-shadow: inset 0 0 0 1px rgba(247, 239, 234, 0.12);
+    display: grid;
+    place-items: center;
+    transition: opacity 220ms var(--ease);
+  }
+
+  &__mark-img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    display: block;
+  }
+
+  &__dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--brand-600);
+    box-shadow: 0 0 0 2px var(--brand-950);
+  }
+
+  &__full {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms var(--ease);
+  }
+
+  &__stage {
+    position: relative;
+    display: block;
+    width: 132px;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 732 / 408;
+  }
+
+  &__layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo__mark,
+  .brand-logo__full {
+    transition: none;
+  }
+}

@@ -1,0 +1,40 @@
+:root {
+  /* Палитра бренда «МясоЖеки» */
+  --brand-950: #250902;
+  --brand-900: #38040e;
+  --brand-800: #640d14;
+  --brand-700: #800e13;
+  --brand-600: #ad2831;
+
+  /* Поверхности и текст */
+  --bg-page: #faf7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3ece8;
+  --border: rgba(37, 9, 2, 0.1);
+  --text-main: #250902;
+  --text-muted: rgba(37, 9, 2, 0.68);
+  --text-subtle: rgba(37, 9, 2, 0.54);
+  --text-on-dark: #f7efea;
+  --text-on-dark-muted: rgba(247, 239, 234, 0.62);
+
+  /* Статусы сроков и остатков */
+  --status-ok: #2e6f40;
+  --status-ok-bg: #eaf4ed;
+  --status-warn: #a15c07;
+  --status-warn-bg: #fdf3e1;
+  --status-danger: #ad2831;
+  --status-danger-bg: #fcebec;
+
+  /* Анимация */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Размеры плавающего дока и мобильного макета */
+  --dock-collapsed: 72px;
+  --dock-expanded: 244px;
+  --dock-gap: 14px;
+  --dock-radius: 24px;
+  --mobile-header-h: 56px;
+  --mobile-nav-h: 64px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+}
