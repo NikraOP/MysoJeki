@@ -1,4 +1,4 @@
-\# API бэкенда «Учёт остатков»
+# API бэкенда «Учёт остатков»
 
 
 
@@ -20,17 +20,17 @@
 
 ```json
 
-{"code": "КОД\_ОШИБКИ", "message": "Понятное сообщение", "details": null}
+{"code": "КОД_ОШИБКИ", "message": "Понятное сообщение", "details": null}
 
 ```
 
 
 
-\## Продукты
+## Продукты
 
 
 
-\### GET /api/products
+### GET /api/products
 
 
 
@@ -44,17 +44,17 @@
 
 ```json
 
-\[{"id": 1, "name": "Говядина", "unit": "г"}]
+[{"id": 1, "name": "Говядина", "unit": "г"}]
 
 ```
 
 
 
-\## Остатки
+## Остатки
 
 
 
-\### GET /api/stock
+### GET /api/stock
 
 
 
@@ -68,17 +68,17 @@
 
 ```json
 
-\[{"productId": 1, "name": "Говядина", "totalQuantity": 5850, "unit": "г"}]
+[{"productId": 1, "name": "Говядина", "totalQuantity": 5850, "unit": "г"}]
 
 ```
 
 
 
-\## Партии
+## Партии
 
 
 
-\### GET /api/batches?expiringWithinDays=3
+### GET /api/batches?expiringWithinDays=3
 
 
 
@@ -96,7 +96,7 @@
 
 ```json
 
-\[
+[
 
 &#x20; {
 
@@ -122,21 +122,21 @@
 
 
 
-\- `daysLeft` — дни от сегодня до `expiresAt`. Может быть отрицательным.
+- `daysLeft` — дни от сегодня до `expiresAt`. Может быть отрицательным.
 
-\- `expired` — `true`, если `daysLeft < 0`.
-
-
-
-Ошибка: 400 `INVALID\_PARAMETER`, если `expiringWithinDays` не число.
+- `expired` — `true`, если `daysLeft < 0`.
 
 
 
-\## Поставки
+Ошибка: 400 `INVALID_PARAMETER`, если `expiringWithinDays` не число.
 
 
 
-\### POST /api/supplies
+## Поставки
+
+
+
+### POST /api/supplies
 
 
 
@@ -156,7 +156,7 @@
 
 &#x20; "supplyDate": "2026-12-08",
 
-&#x20; "items": \[
+&#x20; "items": [
 
 &#x20;   {"productId": 1, "quantity": 5000, "shelfLifeDays": 7},
 
@@ -180,7 +180,7 @@
 
 &#x20; "supplyId": 1,
 
-&#x20; "batches": \[
+&#x20; "batches": [
 
 &#x20;   {"batchId": 1, "productId": 1, "quantity": 5000, "expiresAt": "2026-12-15"},
 
@@ -198,19 +198,19 @@
 
 
 
-\- 409 `SUPPLY\_NUMBER\_EXISTS`: поставка с таким номером уже есть.
+- 409 `SUPPLY_NUMBER_EXISTS`: поставка с таким номером уже есть.
 
-\- 400 `PRODUCT\_NOT\_FOUND`: в `details` список неизвестных `productId`.
+- 400 `PRODUCT_NOT_FOUND`: в `details` список неизвестных `productId`.
 
-\- 400 `VALIDATION\_ERROR`: в `details` поле и текст, например `"items\[0].quantity": "должно быть больше 0"`.
-
-
-
-\## Блюда
+- 400 `VALIDATION_ERROR`: в `details` поле и текст, например `"items[0].quantity": "должно быть больше 0"`.
 
 
 
-\### GET /api/dishes
+## Блюда
+
+
+
+### GET /api/dishes
 
 
 
@@ -224,7 +224,7 @@
 
 ```json
 
-\[
+[
 
 &#x20; {
 
@@ -234,7 +234,7 @@
 
 &#x20;   "available": true,
 
-&#x20;   "missingIngredients": \[]
+&#x20;   "missingIngredients": []
 
 &#x20; },
 
@@ -246,7 +246,7 @@
 
 &#x20;   "available": false,
 
-&#x20;   "missingIngredients": \[
+&#x20;   "missingIngredients": [
 
 &#x20;     {"productId": 3, "name": "Курица", "required": 200, "available": 0}
 
@@ -260,17 +260,17 @@
 
 
 
-\- `required` — сколько нужно на одну порцию.
+- `required` — сколько нужно на одну порцию.
 
-\- `available` — сколько есть непросроченного.
-
-
-
-\## Стоп-лист
+- `available` — сколько есть непросроченного.
 
 
 
-\### GET /api/stop-list
+## Стоп-лист
+
+
+
+### GET /api/stop-list
 
 
 
@@ -278,15 +278,15 @@
 
 
 
-Пустой список `\[]` означает, что стоп-листа нет.
+Пустой список `[]` означает, что стоп-листа нет.
 
 
 
-\## Заказы
+## Заказы
 
 
 
-\### POST /api/orders
+### POST /api/orders
 
 
 
@@ -302,7 +302,7 @@
 
 {
 
-&#x20; "items": \[
+&#x20; "items": [
 
 &#x20;   {"dishId": 1, "quantity": 1},
 
@@ -330,7 +330,7 @@
 
 &#x20; "orderId": 1,
 
-&#x20; "items": \[
+&#x20; "items": [
 
 &#x20;   {"dishId": 1, "name": "Фрикадельки в сливочном соусе с грибами", "quantity": 1},
 
@@ -348,19 +348,19 @@
 
 
 
-\- 409 `INSUFFICIENT\_INGREDIENTS`: в `details` список продуктов, которых не хватает, с полями `productId`, `name`, `required`, `available`.
+- 409 `INSUFFICIENT_INGREDIENTS`: в `details` список продуктов, которых не хватает, с полями `productId`, `name`, `required`, `available`.
 
-\- 400 `DISH\_NOT\_FOUND`: в `details` список неизвестных `dishId`.
+- 400 `DISH_NOT_FOUND`: в `details` список неизвестных `dishId`.
 
-\- 409 `DISH\_WITHOUT\_RECIPE`: у блюда нет состава.
+- 409 `DISH_WITHOUT_RECIPE`: у блюда нет состава.
 
-\- 400 `VALIDATION\_ERROR`: пустой заказ, `null` в списке, `quantity` вне диапазона.
+- 400 `VALIDATION_ERROR`: пустой заказ, `null` в списке, `quantity` вне диапазона.
 
-\- 503 `ORDERS\_BUSY`: заказы обрабатываются слишком долго, попробуйте позже.
+- 503 `ORDERS_BUSY`: заказы обрабатываются слишком долго, попробуйте позже.
 
 
 
-\## Коды ошибок
+## Коды ошибок
 
 
 
@@ -368,45 +368,45 @@
 
 |---|---|---|
 
-| 400 | `VALIDATION\_ERROR` | поле не прошло проверку, см. `details` |
+| 400 | `VALIDATION_ERROR` | поле не прошло проверку, см. `details` |
 
-| 400 | `BAD\_JSON` | тело не JSON или пустое |
+| 400 | `BAD_JSON` | тело не JSON или пустое |
 
-| 400 | `INVALID\_PARAMETER` | параметр адреса неправильного типа |
+| 400 | `INVALID_PARAMETER` | параметр адреса неправильного типа |
 
-| 400 | `PRODUCT\_NOT\_FOUND` | в поставке неизвестный продукт |
+| 400 | `PRODUCT_NOT_FOUND` | в поставке неизвестный продукт |
 
-| 400 | `DISH\_NOT\_FOUND` | в заказе неизвестное блюдо |
+| 400 | `DISH_NOT_FOUND` | в заказе неизвестное блюдо |
 
-| 404 | `NOT\_FOUND` | такого адреса нет |
+| 404 | `NOT_FOUND` | такого адреса нет |
 
-| 405 | `METHOD\_NOT\_ALLOWED` | метод не поддерживается, например GET на `/api/orders` |
+| 405 | `METHOD_NOT_ALLOWED` | метод не поддерживается, например GET на `/api/orders` |
 
-| 409 | `SUPPLY\_NUMBER\_EXISTS` | номер поставки уже есть |
+| 409 | `SUPPLY_NUMBER_EXISTS` | номер поставки уже есть |
 
-| 409 | `INSUFFICIENT\_INGREDIENTS` | не хватает продуктов для заказа |
+| 409 | `INSUFFICIENT_INGREDIENTS` | не хватает продуктов для заказа |
 
-| 409 | `DISH\_WITHOUT\_RECIPE` | у блюда нет состава |
+| 409 | `DISH_WITHOUT_RECIPE` | у блюда нет состава |
 
-| 409 | `DATA\_CONFLICT` | конфликт данных при одновременных запросах |
+| 409 | `DATA_CONFLICT` | конфликт данных при одновременных запросах |
 
-| 500 | `INTERNAL\_ERROR` | непредвиденная ошибка, подробности в логе сервера |
+| 500 | `INTERNAL_ERROR` | непредвиденная ошибка, подробности в логе сервера |
 
-| 503 | `ORDERS\_BUSY` | очередь заказов не освободилась за 5 секунд |
-
-
-
-\## Важные правила
+| 503 | `ORDERS_BUSY` | очередь заказов не освободилась за 5 секунд |
 
 
 
-\- Просроченные партии видны в `/api/stock` и `/api/batches` (`expired: true`), но в блюдах и заказах не используются.
+## Важные правила
 
-\- Заказ атомарный: либо весь заказ, либо ничего.
 
-\- FIFO: сначала партии с более ранним `expiresAt`, при равенстве с меньшим `batchId`.
 
-\- Остатки и блюда пересчитываются сразу после заказа и поставки.
+- Просроченные партии видны в `/api/stock` и `/api/batches` (`expired: true`), но в блюдах и заказах не используются.
 
-\- Данные хранятся в памяти. После перезапуска сервера остатков нет, поставки нужно создать заново.
+- Заказ атомарный: либо весь заказ, либо ничего.
+
+- FIFO: сначала партии с более ранним `expiresAt`, при равенстве с меньшим `batchId`.
+
+- Остатки и блюда пересчитываются сразу после заказа и поставки.
+
+- Данные хранятся в памяти. После перезапуска сервера остатков нет, поставки нужно создать заново.
 
