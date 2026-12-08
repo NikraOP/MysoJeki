@@ -42,6 +42,7 @@ export interface ProductSummary extends Product {
   worstStatus: ExpiryStatus
   nearestExpiry: string | null
   nearestDaysLeft: number | null
+  nearestValidDaysLeft: number | null
 }
 
 export interface DeliveryItemInput {

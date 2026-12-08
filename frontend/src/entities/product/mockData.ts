@@ -43,7 +43,7 @@ export const MOCK_BATCHES: ProductBatch[] = [
   { id: 'b-pork-1', productId: 'pork', deliveryNumber: 'П-2402', receivedAt: offsetDate(-3), expiresAt: offsetDate(2), quantity: 8 },
   { id: 'b-pork-2', productId: 'pork', deliveryNumber: 'П-2409', receivedAt: offsetDate(0), expiresAt: offsetDate(7), quantity: 14.5 },
 
-  // Курица (есть просроченная партия)
+  // Курица
   { id: 'b-chick-1', productId: 'chicken', deliveryNumber: 'П-2394', receivedAt: offsetDate(-7), expiresAt: offsetDate(-2), quantity: 3.5 },
   { id: 'b-chick-2', productId: 'chicken', deliveryNumber: 'П-2407', receivedAt: offsetDate(-2), expiresAt: offsetDate(3), quantity: 9.5 },
 
@@ -59,22 +59,20 @@ export const MOCK_BATCHES: ProductBatch[] = [
   { id: 'b-oni-1', productId: 'onion', deliveryNumber: 'П-2400', receivedAt: offsetDate(-5), expiresAt: offsetDate(12), quantity: 9 },
   { id: 'b-oni-2', productId: 'onion', deliveryNumber: 'П-2411', receivedAt: offsetDate(0), expiresAt: offsetDate(21), quantity: 11 },
 
-  // Шампиньоны (истекают сегодня)
+  // Шампиньоны
   { id: 'b-mush-1', productId: 'mushrooms', deliveryNumber: 'П-2404', receivedAt: offsetDate(-3), expiresAt: offsetDate(0), quantity: 2.8 },
   { id: 'b-mush-2', productId: 'mushrooms', deliveryNumber: 'П-2411', receivedAt: offsetDate(0), expiresAt: offsetDate(4), quantity: 5.5 },
 
-  // Петрушка (есть просроченная партия)
+  // Петрушка
   { id: 'b-pars-1', productId: 'parsley', deliveryNumber: 'П-2392', receivedAt: offsetDate(-8), expiresAt: offsetDate(-3), quantity: 0.4 },
-  { id: 'b-pars-2', productId: 'parsley', deliveryNumber: 'П-2409', receivedAt: offsetDate(-1), expiresAt: offsetDate(4), quantity: 1.2 },
 
   // Сыр твёрдый
   { id: 'b-chs-1', productId: 'cheese', deliveryNumber: 'П-2399', receivedAt: offsetDate(-5), expiresAt: offsetDate(6), quantity: 3.4 },
   { id: 'b-chs-2', productId: 'cheese', deliveryNumber: 'П-2412', receivedAt: offsetDate(0), expiresAt: offsetDate(16), quantity: 5 },
 
-  // Сливки 20% (есть просроченная партия)
+  // Сливки 20%
   { id: 'b-crm-1', productId: 'cream', deliveryNumber: 'П-2395', receivedAt: offsetDate(-6), expiresAt: offsetDate(-1), quantity: 1.5 },
-  { id: 'b-crm-2', productId: 'cream', deliveryNumber: 'П-2406', receivedAt: offsetDate(-2), expiresAt: offsetDate(2), quantity: 3 },
-  { id: 'b-crm-3', productId: 'cream', deliveryNumber: 'П-2412', receivedAt: offsetDate(0), expiresAt: offsetDate(6), quantity: 4.5 },
+  { id: 'b-crm-2', productId: 'cream', deliveryNumber: 'П-2406', receivedAt: offsetDate(-2), expiresAt: offsetDate(2), quantity: 0.1 },
 
   // Томатный соус
   { id: 'b-tom-1', productId: 'tomato-sauce', deliveryNumber: 'П-2405', receivedAt: offsetDate(-4), expiresAt: offsetDate(8), quantity: 5 },

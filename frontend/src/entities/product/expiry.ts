@@ -96,6 +96,7 @@ export function buildProductSummaries(
   return products.map((product) => {
     const productBatches = prepareProductBatches(grouped[product.id] ?? [], today)
     const nearest = productBatches[0] ?? null
+    const fifo = productBatches.find((batch) => batch.isFifoNext) ?? null
 
     let validQuantity = 0
     let expiredQuantity = 0
@@ -120,6 +121,7 @@ export function buildProductSummaries(
       worstStatus: nearest?.status ?? 'ok',
       nearestExpiry: nearest?.expiresAt ?? null,
       nearestDaysLeft: nearest?.daysLeft ?? null,
+      nearestValidDaysLeft: fifo?.daysLeft ?? null,
     }
   })
 }
