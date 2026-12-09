@@ -13,9 +13,9 @@ function formatTimeNow(): string {
 }
 
 export function OrdersPage() {
-  const { products, dishes, isLoading, error, refresh, placeOrder } = useWarehouse()
+  const { products, dishes, orders, isLoading, error, refresh, placeOrder, addOrderRecord } =
+    useWarehouse()
   const [quantities, setQuantities] = useState<Record<string, number>>({})
-  const [orders, setOrders] = useState<OrderRecord[]>([])
   const [lastOrder, setLastOrder] = useState<OrderRecord | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -110,7 +110,7 @@ export function OrdersPage() {
             shortages: result.shortages,
           }
 
-      setOrders((prev) => [record, ...prev])
+      addOrderRecord(record)
       setLastOrder(record)
 
       if (result.ok) {

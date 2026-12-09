@@ -24,18 +24,19 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   let response: Response
 
   try {
+    const headers: HeadersInit = {
+      ...(init?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    }
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
-      headers: {
-        'Content-Type': 'application/json',
-        ...init?.headers,
-      },
+      headers,
     })
   } catch {
     throw new ApiError(
       0,
       'NETWORK_ERROR',
-      'Не удалось подключиться к серверу. Проверьте, запущен ли бэкенд на порту 8080.',
+      'Не удалось подключиться к серверу. Если бэкенд на Render спал, подождите 30–50 секунд и нажмите «Повторить».',
     )
   }
 

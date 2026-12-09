@@ -89,3 +89,21 @@ export interface OrderAcceptedItem {
 export type OrderSubmitResult =
   | { ok: true; orderId: number; items: OrderAcceptedItem[] }
   | { ok: false; reason: string; shortages: WriteOffShortage[] }
+
+export interface SessionOrderLine {
+  dishId: string
+  dishName: string
+  quantity: number
+  price: number
+}
+
+export interface SessionOrderRecord {
+  id: string
+  number: string
+  createdAt: string
+  status: 'accepted' | 'rejected'
+  items: SessionOrderLine[]
+  totalPrice: number
+  reason: string | null
+  shortages: WriteOffShortage[]
+}

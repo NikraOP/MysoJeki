@@ -46,14 +46,6 @@
         color: var(--status-danger);
       }
     }
-
-    &--warn {
-      background: var(--status-warn-bg);
-
-      .dishes-page__stat-value {
-        color: var(--status-warn);
-      }
-    }
   }
 
   &__stat-value {
@@ -174,10 +166,6 @@
 
     &--stop.is-active {
       background: var(--brand-600);
-    }
-
-    &--hot.is-active {
-      background: var(--status-warn);
     }
   }
 
@@ -476,15 +464,6 @@
     }
   }
 
-  &__hot {
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: var(--status-warn-bg);
-    color: var(--status-warn);
-    font-size: 12px;
-    font-weight: 500;
-  }
-
   &__name {
     font-size: 16px;
     font-weight: 500;
@@ -496,15 +475,6 @@
     margin-top: 3px;
     font-size: 13px;
     color: var(--text-subtle);
-  }
-
-  &__hot-note {
-    padding: 8px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--status-warn-bg);
-    color: var(--status-warn);
-    font-size: 13px;
-    font-weight: 500;
   }
 
   &__ingredients {
