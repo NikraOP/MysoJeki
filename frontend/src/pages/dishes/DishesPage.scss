@@ -462,6 +462,20 @@
     font-weight: 500;
   }
 
+  &__portions {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 500;
+
+    &.is-low {
+      background: var(--status-warn-bg);
+      color: var(--status-warn);
+    }
+  }
+
   &__hot {
     padding: 3px 8px;
     border-radius: 6px;
@@ -502,10 +516,17 @@
     gap: 6px;
   }
 
+  &__ing-title {
+    font-size: 12px;
+    color: var(--text-subtle);
+    margin-bottom: 2px;
+  }
+
   &__ing {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 2px 12px;
     font-size: 13px;
     color: var(--text-muted);
 

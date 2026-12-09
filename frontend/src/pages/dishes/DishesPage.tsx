@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { mapApiDishes, type DishItem } from '@/entities/dish'
-import { useWarehouse } from '@/entities/product'
+import { mapApiDishes, type DishItem, type DishStockInfo } from '@/entities/dish'
+import { buildProductSummaries, useWarehouse } from '@/entities/product'
 import { AsyncState, PageHeader } from '@/shared/ui'
 import './DishesPage.scss'
 
@@ -12,9 +12,21 @@ const FILTER_OPTIONS: { key: DishFilter; label: string }[] = [
   { key: 'stop', label: 'Стоп-лист' },
 ]
 
+function formatPortions(count: number): string {
+  const mod100 = count % 100
+  if (mod100 >= 11 && mod100 <= 14) return `${count}\u00A0порций`
+  const mod10 = count % 10
+  if (mod10 === 1) return `${count}\u00A0порцию`
+  if (mod10 >= 2 && mod10 <= 4) return `${count}\u00A0порции`
+  return `${count}\u00A0порций`
+}
+
 function matchesSearch(dish: DishItem, query: string): boolean {
   if (!query) return true
   if (dish.name.toLowerCase().includes(query)) return true
+  if (dish.ingredients.some((ing) => ing.productName.toLowerCase().includes(query))) {
+    return true
+  }
   return dish.missingIngredients.some((ing) =>
     ing.productName.toLowerCase().includes(query),
   )
@@ -31,7 +43,7 @@ function getStopReason(dish: DishItem): string {
 }
 
 export function DishesPage() {
-  const { products, dishes, stopList, isLoading, error, refresh } = useWarehouse()
+  const { products, batches, dishes, stopList, isLoading, error, refresh } = useWarehouse()
   const [filter, setFilter] = useState<DishFilter>('all')
   const [query, setQuery] = useState('')
 
@@ -40,14 +52,29 @@ export function DishesPage() {
     [products],
   )
 
+  const stockByProduct = useMemo(() => {
+    const summaries = buildProductSummaries(products, batches)
+    return new Map<string, DishStockInfo>(
+      summaries.map((item) => [
+        item.id,
+        {
+          name: item.name,
+          unit: item.unit,
+          validQuantity: item.validQuantity,
+          nearestValidDaysLeft: item.nearestValidDaysLeft,
+        },
+      ]),
+    )
+  }, [products, batches])
+
   const mappedDishes = useMemo(
-    () => mapApiDishes(dishes, unitByProduct),
-    [dishes, unitByProduct],
+    () => mapApiDishes(dishes, unitByProduct, stockByProduct),
+    [dishes, unitByProduct, stockByProduct],
   )
 
   const mappedStopList = useMemo(
-    () => mapApiDishes(stopList, unitByProduct),
-    [stopList, unitByProduct],
+    () => mapApiDishes(stopList, unitByProduct, stockByProduct),
+    [stopList, unitByProduct, stockByProduct],
   )
 
   const counts = useMemo(
@@ -295,6 +322,13 @@ export function DishesPage() {
                           <div className="dish-card__head">
                             <div className="dish-card__badges">
                               <span className="dish-card__status">Доступно к{'\u00A0'}заказу</span>
+                              {dish.maxPortions !== null && dish.maxPortions > 0 && (
+                                <span
+                                  className={`dish-card__portions${dish.maxPortions === 1 ? ' is-low' : ''}`}
+                                >
+                                  Хватит на {formatPortions(dish.maxPortions)}
+                                </span>
+                              )}
                             </div>
                             <h3 className="dish-card__name">{dish.name}</h3>
                             <p className="dish-card__meta">
@@ -302,6 +336,29 @@ export function DishesPage() {
                             </p>
                           </div>
                         </div>
+
+                        {dish.ingredients.length > 0 && (
+                          <ul
+                            className="dish-card__ingredients"
+                            aria-label={`Состав блюда ${dish.name}`}
+                          >
+                            <li className="dish-card__ing-title">
+                              Состав и{'\u00A0'}остаток на{'\u00A0'}складе
+                            </li>
+                            {dish.ingredients.map((ing) => (
+                              <li
+                                key={ing.productId}
+                                className={`dish-card__ing${ing.isExpiringSoon ? ' is-urgent' : ''}`}
+                              >
+                                <span>{ing.productName}</span>
+                                <span className="dish-card__ing-qty">
+                                  на порцию {ing.required}{'\u00A0'}{ing.unit}, есть{' '}
+                                  {ing.available}{'\u00A0'}{ing.unit}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </article>
                     ))}
                   </div>
