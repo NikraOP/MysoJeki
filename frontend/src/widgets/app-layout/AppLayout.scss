@@ -212,25 +212,6 @@
         transform 360ms var(--ease);
     }
 
-    &__dock-foot {
-      margin-top: auto;
-      display: flex;
-      align-items: center;
-      height: 44px;
-      color: var(--text-on-dark-muted);
-      border-radius: var(--radius-md);
-      transition: color 240ms var(--ease);
-
-      &:hover {
-        color: var(--text-on-dark);
-      }
-    }
-
-    &__dock-foot-text {
-      font-size: 12px;
-      letter-spacing: 0.02em;
-    }
-
     &__main {
       margin-left: calc(var(--dock-collapsed) + var(--dock-gap) * 2);
       padding: 32px 36px 48px;

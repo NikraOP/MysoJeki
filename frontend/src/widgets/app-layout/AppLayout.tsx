@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BrandLogo, NavIcon, SlidersIcon } from '@/shared/ui'
+import { BrandLogo, NavIcon } from '@/shared/ui'
 import { NAV_ITEMS, type RouteKey } from '@/shared/utils'
 import './AppLayout.scss'
 
@@ -64,15 +64,6 @@ export function AppLayout({ activeRoute, onNavigate, children }: AppLayoutProps)
             )
           })}
         </nav>
-
-        <div className="app-layout__dock-foot" aria-label="Склад и учёт">
-          <span className="app-layout__dock-icon-box">
-            <SlidersIcon />
-          </span>
-          <span className="app-layout__dock-label app-layout__dock-foot-text">
-            Склад / учёт
-          </span>
-        </div>
       </aside>
 
       <main className="app-layout__main">
