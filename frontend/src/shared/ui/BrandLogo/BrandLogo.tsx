@@ -1,6 +1,6 @@
-import logoBase from '@/shared/assets/logo-base.png'
-import logoCleaverMark from '@/shared/assets/logo-cleaver-mark.png'
-import logoCleaver from '@/shared/assets/logo-cleaver.png'
+import logoBase from '@/shared/assets/logo-base.webp'
+import logoCleaverMark from '@/shared/assets/logo-cleaver-mark.webp'
+import logoCleaver from '@/shared/assets/logo-cleaver.webp'
 import './BrandLogo.scss'
 
 interface BrandLogoProps {

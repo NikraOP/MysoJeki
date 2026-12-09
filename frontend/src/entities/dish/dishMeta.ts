@@ -1,10 +1,10 @@
-import beefStewImg from '@/shared/assets/dishes/beef-stew.png'
-import chickenMushroomsImg from '@/shared/assets/dishes/chicken-mushrooms.png'
-import cutletsMashImg from '@/shared/assets/dishes/cutlets-mash.png'
-import meatballsCreamImg from '@/shared/assets/dishes/meatballs-cream.png'
-import meatloafCheeseImg from '@/shared/assets/dishes/meatloaf-cheese.png'
-import porkRibsImg from '@/shared/assets/dishes/pork-ribs.png'
-import steakPotatoImg from '@/shared/assets/dishes/steak-potato.png'
+import beefStewImg from '@/shared/assets/dishes/beef-stew.webp'
+import chickenMushroomsImg from '@/shared/assets/dishes/chicken-mushrooms.webp'
+import cutletsMashImg from '@/shared/assets/dishes/cutlets-mash.webp'
+import meatballsCreamImg from '@/shared/assets/dishes/meatballs-cream.webp'
+import meatloafCheeseImg from '@/shared/assets/dishes/meatloaf-cheese.webp'
+import porkRibsImg from '@/shared/assets/dishes/pork-ribs.webp'
+import steakPotatoImg from '@/shared/assets/dishes/steak-potato.webp'
 import type { DishVisualMeta } from './types'
 
 const DISH_META_BY_ID: Record<string, DishVisualMeta> = {
