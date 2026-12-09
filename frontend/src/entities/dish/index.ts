@@ -1,3 +1,10 @@
 export { getDishMeta } from './dishMeta'
 export { mapApiDishes } from './mapDishes'
-export type { DishItem, DishMissingIngredient, DishVisualMeta } from './types'
+export type {
+  DishIngredientStock,
+  DishItem,
+  DishMissingIngredient,
+  DishRecipeItem,
+  DishStockInfo,
+  DishVisualMeta,
+} from './types'
