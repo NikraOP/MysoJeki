@@ -169,6 +169,7 @@ export function DeliveriesPage() {
                                     src={product.image}
                                     alt={product.name}
                                     loading="lazy"
+                                    decoding="async"
                                   />
                                 )}
                                 <span className="delivery-card__name">

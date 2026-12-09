@@ -244,6 +244,7 @@ export function OrdersPage() {
                           src={dish.image}
                           alt={dish.name}
                           loading="lazy"
+                          decoding="async"
                         />
                         <div className="order-dish__text">
                           <div className="order-dish__badges">

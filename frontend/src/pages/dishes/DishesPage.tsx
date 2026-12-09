@@ -238,6 +238,7 @@ export function DishesPage() {
                             src={dish.image}
                             alt={dish.name}
                             loading="lazy"
+                            decoding="async"
                           />
                           <div className="stop-card__info">
                             <div className="stop-card__meta">
@@ -289,6 +290,7 @@ export function DishesPage() {
                             src={dish.image}
                             alt={dish.name}
                             loading="lazy"
+                            decoding="async"
                           />
                           <div className="dish-card__head">
                             <div className="dish-card__badges">

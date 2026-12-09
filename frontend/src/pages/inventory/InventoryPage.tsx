@@ -259,7 +259,12 @@ export function InventoryPage() {
                     <div className="inventory-item__main">
                       <div className="inventory-item__product">
                         <div className="inventory-item__thumb">
-                          <img src={product.image} alt={product.name} loading="lazy" />
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </div>
                         <div className="inventory-item__meta">
                           <h2 className="inventory-item__name">{product.name}</h2>
@@ -384,7 +389,12 @@ export function InventoryPage() {
                 >
                   <div className="batch-list__product">
                     <div className="batch-list__thumb">
-                      <img src={product.image} alt={product.name} loading="lazy" />
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                     <div>
                       <div className="batch-list__name">{product.name}</div>
