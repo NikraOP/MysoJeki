@@ -105,7 +105,7 @@
   &__remove {
     height: 44px;
     padding: 0 12px;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     border: 1px solid var(--border);
     background: var(--bg-surface);
     color: var(--text-muted);
@@ -148,7 +148,7 @@
   &__btn {
     min-height: 44px;
     padding: 0 20px;
-    border-radius: 999px;
+    border-radius: 0;
     font-size: 14px;
     font-weight: 500;
     display: inline-flex;
