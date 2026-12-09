@@ -6,7 +6,6 @@ import {
   fetchBatches,
   fetchDishes,
   fetchProducts,
-  fetchStopList,
   type ApiDish,
   type ApiMissingIngredient,
 } from '@/shared/api'
@@ -18,6 +17,7 @@ import type {
   OrderSubmitResult,
   Product,
   ProductBatch,
+  SessionOrderRecord,
   WriteOffShortage,
 } from './types'
 import { WarehouseContext } from './warehouseContext'
@@ -60,6 +60,7 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([])
   const [batches, setBatches] = useState<ProductBatch[]>([])
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([])
+  const [orders, setOrders] = useState<SessionOrderRecord[]>([])
   const [dishes, setDishes] = useState<ApiDish[]>([])
   const [stopList, setStopList] = useState<ApiDish[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -67,11 +68,10 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
   const batchMetaRef = useRef<Record<string, LocalBatchMeta>>({})
 
   const fetchSnapshot = useCallback(async () => {
-    const [apiProducts, apiBatches, apiDishes, apiStopList] = await Promise.all([
+    const [apiProducts, apiBatches, apiDishes] = await Promise.all([
       fetchProducts(),
       fetchBatches(),
       fetchDishes(),
-      fetchStopList(),
     ])
 
     return {
@@ -99,7 +99,7 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
         }
       }),
       dishes: apiDishes,
-      stopList: apiStopList,
+      stopList: apiDishes.filter((d) => !d.available),
     }
   }, [])
 
@@ -220,11 +220,16 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     [products, refresh],
   )
 
+  const addOrderRecord = useCallback((record: SessionOrderRecord) => {
+    setOrders((prev) => [record, ...prev])
+  }, [])
+
   const value = useMemo(
     () => ({
       products,
       batches,
       deliveries,
+      orders,
       dishes,
       stopList,
       isLoading,
@@ -232,8 +237,22 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
       refresh,
       addDelivery,
       placeOrder,
+      addOrderRecord,
     }),
-    [products, batches, deliveries, dishes, stopList, isLoading, error, refresh, addDelivery, placeOrder],
+    [
+      products,
+      batches,
+      deliveries,
+      orders,
+      dishes,
+      stopList,
+      isLoading,
+      error,
+      refresh,
+      addDelivery,
+      placeOrder,
+      addOrderRecord,
+    ],
   )
 
   return <WarehouseContext.Provider value={value}>{children}</WarehouseContext.Provider>

@@ -121,7 +121,11 @@ export function AddDeliveryForm({
     e.preventDefault()
     if (isSubmitting) return
 
-    const result = validateDelivery(deliveryNumber, receivedAt, rows)
+    const resolvedRows = rows.map((row) => ({
+      ...row,
+      productId: row.productId || defaultProductId,
+    }))
+    const result = validateDelivery(deliveryNumber, receivedAt, resolvedRows)
     if (!result.ok) {
       setError(result.error)
       return

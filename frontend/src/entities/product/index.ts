@@ -23,6 +23,8 @@ export type {
   ProductCategory,
   ProductSummary,
   ProductUnit,
+  SessionOrderLine,
+  SessionOrderRecord,
   WriteOffShortage,
 } from './types'
 export { ExpiryBadge } from './ui/ExpiryBadge'

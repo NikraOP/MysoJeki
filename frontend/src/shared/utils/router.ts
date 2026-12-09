@@ -48,13 +48,13 @@ export function useHashRoute(): [RouteKey, (route: RouteKey) => void] {
 
   useEffect(() => {
     if (!window.location.hash) {
-      window.location.replace(`#/${route}`)
+      window.location.replace(`#/${parseHash()}`)
     }
 
     const onHashChange = () => setRoute(parseHash())
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [route])
+  }, [])
 
   const navigate = useCallback((next: RouteKey) => {
     const target = `#/${next}`

@@ -7,12 +7,14 @@ import type {
   OrderSubmitResult,
   Product,
   ProductBatch,
+  SessionOrderRecord,
 } from './types'
 
 export interface WarehouseContextValue {
   products: Product[]
   batches: ProductBatch[]
   deliveries: DeliveryRecord[]
+  orders: SessionOrderRecord[]
   dishes: ApiDish[]
   stopList: ApiDish[]
   isLoading: boolean
@@ -20,6 +22,7 @@ export interface WarehouseContextValue {
   refresh: () => Promise<void>
   addDelivery: (input: CreateDeliveryInput) => Promise<DeliveryRecord>
   placeOrder: (items: OrderSubmitItem[]) => Promise<OrderSubmitResult>
+  addOrderRecord: (record: SessionOrderRecord) => void
 }
 
 export const WarehouseContext = createContext<WarehouseContextValue | null>(null)
