@@ -102,6 +102,8 @@ public class StockService {
                 batch.getId(),
                 batch.getProduct().getId(),
                 batch.getProduct().getName(),
+                batch.getSupply().getNumber(),
+                batch.getSupply().getSupplyDate(),
                 batch.getRemainingQuantity(),
                 batch.getExpiresAt(),
                 daysLeft,
