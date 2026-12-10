@@ -36,7 +36,7 @@ public class DishService {
         this.clock = clock;
     }
 
-    // Все блюда с признаком доступности и списком недостающих продуктов.
+    // Все блюда с признаком доступности, количеством порций и списком недостающих продуктов.
     @Transactional(readOnly = true)
     public List<DishAvailabilityDto> getDishes() {
         Map<Long, Integer> usable = getUsableQuantities();
@@ -77,7 +77,7 @@ public class DishService {
         // Блюдо без состава готовить нечем. Заказ такое блюдо тоже не примет,
         // поэтому показываем его недоступным, даже если список недостающих пуст.
         if (ingredients.isEmpty()) {
-            return new DishAvailabilityDto(dish.getId(), dish.getName(), false, List.of());
+            return new DishAvailabilityDto(dish.getId(), dish.getName(), false, 0, List.of());
         }
 
         List<MissingIngredient> missing = ingredients.stream()
@@ -91,7 +91,34 @@ public class DishService {
                 ))
                 .toList();
 
-        return new DishAvailabilityDto(dish.getId(), dish.getName(), missing.isEmpty(), missing);
+        int maxPortions = calculateMaxPortions(ingredients, usable);
+
+        return new DishAvailabilityDto(
+                dish.getId(),
+                dish.getName(),
+                missing.isEmpty(),
+                maxPortions,
+                missing
+        );
+    }
+
+    // Сколько порций можно приготовить. Самый «узкий» ингредиент ограничивает всё блюдо.
+    // Пример: на порцию нужно 100 г грибов и 50 г лука, есть 500 г грибов и 120 г лука.
+    // Порций будет 2 (лимитирует лук), а не 5.
+    private int calculateMaxPortions(List<DishIngredient> ingredients, Map<Long, Integer> usable) {
+        int portions = Integer.MAX_VALUE;
+
+        for (DishIngredient ingredient : ingredients) {
+            int required = ingredient.getQuantity();
+            // Ингредиент с нулевым количеством не ограничивает порции и не даёт делить на ноль.
+            if (required <= 0) {
+                continue;
+            }
+            portions = Math.min(portions, usableOf(ingredient, usable) / required);
+        }
+
+        // Если все ингредиенты с нулевым количеством, посчитать нельзя. Возвращаем 0.
+        return portions == Integer.MAX_VALUE ? 0 : portions;
     }
 
     private int usableOf(DishIngredient ingredient, Map<Long, Integer> usable) {
