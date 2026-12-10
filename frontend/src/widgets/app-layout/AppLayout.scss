@@ -36,7 +36,7 @@
 
   &__main {
     flex: 1;
-    width: 100%;
+    min-width: 0;
     padding: 18px 16px calc(var(--mobile-nav-h) + 22px + env(safe-area-inset-bottom));
   }
 
@@ -68,7 +68,7 @@
     justify-content: center;
     gap: 3px;
     min-height: 44px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     font-size: 11px;
     font-weight: 400;
     color: var(--text-on-dark-muted);
@@ -102,10 +102,12 @@
     }
 
     &__dock {
-      position: fixed;
+      position: sticky;
       top: var(--dock-gap);
-      left: var(--dock-gap);
-      bottom: var(--dock-gap);
+      align-self: flex-start;
+      height: calc(100vh - var(--dock-gap) * 2);
+      margin: var(--dock-gap) 0 var(--dock-gap) var(--dock-gap);
+      flex-shrink: 0;
       z-index: 30;
       width: var(--dock-collapsed);
       padding: 20px 14px 16px;
@@ -144,11 +146,6 @@
           transform: translateX(0);
         }
       }
-    }
-
-    &__dock:hover ~ &__main,
-    &__dock:has(:focus-visible) ~ &__main {
-      margin-left: calc(var(--dock-expanded) + var(--dock-gap) * 2);
     }
 
     &__dock-brand {
@@ -213,9 +210,7 @@
     }
 
     &__main {
-      margin-left: calc(var(--dock-collapsed) + var(--dock-gap) * 2);
       padding: 32px 36px 48px;
-      transition: margin-left 440ms var(--ease);
     }
   }
 }
