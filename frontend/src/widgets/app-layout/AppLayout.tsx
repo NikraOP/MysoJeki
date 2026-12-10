@@ -10,8 +10,6 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ activeRoute, onNavigate, children }: AppLayoutProps) {
-  const current = NAV_ITEMS.find((item) => item.key === activeRoute) ?? NAV_ITEMS[0]
-
   return (
     <div className="app-layout">
       <header className="app-layout__mobile-header">
@@ -25,7 +23,6 @@ export function AppLayout({ activeRoute, onNavigate, children }: AppLayoutProps)
         >
           <BrandLogo variant="mobile" />
         </a>
-        <span className="app-layout__mobile-section">{current.shortLabel}</span>
       </header>
 
       <aside className="app-layout__dock" aria-label="Боковая навигация">

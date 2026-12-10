@@ -24,12 +24,6 @@
     align-items: center;
   }
 
-  &__mobile-section {
-    font-size: 13px;
-    color: var(--text-on-dark-muted);
-    white-space: nowrap;
-  }
-
   &__dock {
     display: none;
   }
@@ -43,6 +37,7 @@
   &__view {
     width: 100%;
     max-width: 1120px;
+    margin: 0 auto;
     animation: view-enter 480ms var(--ease) both;
   }
 
