@@ -27,9 +27,11 @@ export function mapApiDishes(
       : []
 
     const maxPortions =
-      stockByProduct && ingredients.length > 0
-        ? Math.min(...ingredients.map((i) => i.portions))
-        : null
+      typeof dish.maxPortions === 'number'
+        ? dish.maxPortions
+        : stockByProduct && ingredients.length > 0
+          ? Math.min(...ingredients.map((i) => i.portions))
+          : null
 
     return {
       id: String(dish.dishId),

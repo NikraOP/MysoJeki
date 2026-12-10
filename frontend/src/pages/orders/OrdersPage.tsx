@@ -1,23 +1,65 @@
 import { useMemo, useState } from 'react'
-import { mapApiDishes } from '@/entities/dish'
+import { getDishMeta, mapApiDishes } from '@/entities/dish'
 import type { OrderDishLine, OrderRecord } from '@/entities/order'
 import { useWarehouse } from '@/entities/product'
 import { AsyncState, PageHeader } from '@/shared/ui'
 import './OrdersPage.scss'
 
-function formatTimeNow(): string {
+function formatNowTimestamp(): string {
   const now = new Date()
+  const dd = String(now.getDate()).padStart(2, '0')
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const yyyy = now.getFullYear()
   const hh = String(now.getHours()).padStart(2, '0')
-  const mm = String(now.getMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
+  const min = String(now.getMinutes()).padStart(2, '0')
+  return `${dd}.${mm}.${yyyy}, ${hh}:${min}`
+}
+
+function formatOrderCreatedAt(iso: string): string {
+  const [datePart, timePart] = iso.split('T')
+  if (!datePart || !timePart) return iso
+  const [y, m, d] = datePart.split('-')
+  return `${d}.${m}.${y}, ${timePart.slice(0, 5)}`
 }
 
 export function OrdersPage() {
-  const { products, dishes, orders, isLoading, error, refresh, placeOrder, addOrderRecord } =
-    useWarehouse()
+  const {
+    products,
+    dishes,
+    serverOrders,
+    rejectedOrders,
+    isLoading,
+    error,
+    refresh,
+    placeOrder,
+    addRejectedOrder,
+  } = useWarehouse()
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [lastOrder, setLastOrder] = useState<OrderRecord | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const orders: OrderRecord[] = useMemo(() => {
+    const mappedServer: OrderRecord[] = serverOrders.map((order) => {
+      const items: OrderDishLine[] = order.items.map((item) => ({
+        dishId: String(item.dishId),
+        dishName: item.name,
+        quantity: item.quantity,
+        price: getDishMeta(item.dishId).price,
+      }))
+      const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+      return {
+        id: `srv-${order.orderId}`,
+        number: `Заказ #${order.orderId}`,
+        createdAt: formatOrderCreatedAt(order.createdAt),
+        status: 'accepted',
+        items,
+        totalPrice: total,
+        reason: null,
+        shortages: [],
+      }
+    })
+    return [...rejectedOrders, ...mappedServer]
+  }, [rejectedOrders, serverOrders])
 
   const unitByProduct = useMemo(
     () => new Map(products.map((p) => [p.id, p.unit])),
@@ -87,7 +129,7 @@ export function OrdersPage() {
         })),
       )
 
-      const createdAt = formatTimeNow()
+      const createdAt = formatNowTimestamp()
       const record: OrderRecord = result.ok
         ? {
             id: `ord-${Date.now()}`,
@@ -110,7 +152,9 @@ export function OrdersPage() {
             shortages: result.shortages,
           }
 
-      addOrderRecord(record)
+      if (!result.ok) {
+        addRejectedOrder(record)
+      }
       setLastOrder(record)
 
       if (result.ok) {
@@ -341,7 +385,7 @@ export function OrdersPage() {
           {orders.length > 0 && (
             <section className="orders-history" aria-label="Журнал заказов">
               <div className="orders-history__head">
-                <h2 className="orders-history__title">Проверенные заказы</h2>
+                <h2 className="orders-history__title">История заказов</h2>
                 <span className="orders-history__count">Всего: {orders.length}</span>
               </div>
 

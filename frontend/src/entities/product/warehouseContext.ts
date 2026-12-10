@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { ApiDish } from '@/shared/api'
+import type { ApiDish, ApiOrderHistory, ApiWriteOffResponse } from '@/shared/api'
 import type {
   CreateDeliveryInput,
   DeliveryRecord,
@@ -14,15 +14,17 @@ export interface WarehouseContextValue {
   products: Product[]
   batches: ProductBatch[]
   deliveries: DeliveryRecord[]
-  orders: SessionOrderRecord[]
+  serverOrders: ApiOrderHistory[]
+  rejectedOrders: SessionOrderRecord[]
   dishes: ApiDish[]
   stopList: ApiDish[]
   isLoading: boolean
   error: string | null
   refresh: () => Promise<void>
   addDelivery: (input: CreateDeliveryInput) => Promise<DeliveryRecord>
+  writeOffBatch: (batchId: string) => Promise<ApiWriteOffResponse>
   placeOrder: (items: OrderSubmitItem[]) => Promise<OrderSubmitResult>
-  addOrderRecord: (record: SessionOrderRecord) => void
+  addRejectedOrder: (record: SessionOrderRecord) => void
 }
 
 export const WarehouseContext = createContext<WarehouseContextValue | null>(null)
