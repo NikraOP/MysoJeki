@@ -32,24 +32,20 @@ public class StockService {
         this.clock = clock;
     }
 
-    // Общий остаток каждого продукта, включая просроченные партии.
-    // Продукты без остатка тоже возвращаем, с количеством 0.
+    // Остаток каждого продукта: всего, годный и просроченный.
+    // Продукты без партий тоже возвращаем, с нулями.
+    // Партия считается просроченной, только если срок прошёл вчера или раньше.
+    // В день окончания срока товар ещё годный, как и при заказе.
     @Transactional(readOnly = true)
     public List<StockDto> getStock() {
-        Map<Long, Integer> totals = batchRepository.findAll().stream()
-                .collect(Collectors.groupingBy(
-                        batch -> batch.getProduct().getId(),
-                        Collectors.summingInt(Batch::getRemainingQuantity)
-                ));
+        LocalDate today = LocalDate.now(clock);
+
+        Map<Long, List<Batch>> batchesByProduct = batchRepository.findAll().stream()
+                .collect(Collectors.groupingBy(batch -> batch.getProduct().getId()));
 
         return productRepository.findAll().stream()
                 .sorted(Comparator.comparing(Product::getId))
-                .map(product -> new StockDto(
-                        product.getId(),
-                        product.getName(),
-                        totals.getOrDefault(product.getId(), 0),
-                        product.getUnit()
-                ))
+                .map(product -> toStockDto(product, batchesByProduct.getOrDefault(product.getId(), List.of()), today))
                 .toList();
     }
 
@@ -76,6 +72,28 @@ public class StockService {
                 .sorted(Comparator.comparing(BatchStockDto::expiresAt)
                         .thenComparing(BatchStockDto::batchId))
                 .toList();
+    }
+
+    private StockDto toStockDto(Product product, List<Batch> batches, LocalDate today) {
+        int fresh = 0;
+        int expired = 0;
+
+        for (Batch batch : batches) {
+            if (batch.getExpiresAt().isBefore(today)) {
+                expired += batch.getRemainingQuantity();
+            } else {
+                fresh += batch.getRemainingQuantity();
+            }
+        }
+
+        return new StockDto(
+                product.getId(),
+                product.getName(),
+                fresh + expired,
+                fresh,
+                expired,
+                product.getUnit()
+        );
     }
 
     private BatchStockDto toBatchStockDto(Batch batch, LocalDate today) {
