@@ -56,7 +56,7 @@ export function DeliveriesPage() {
           !isLoading && !error ? (
             <div className="deliveries-page__summary">
               <span className="deliveries-page__pill">
-                <strong>{deliveries.length}</strong> поставок за{'\u00A0'}смену
+                <strong>{deliveries.length}</strong> поставок в{'\u00A0'}журнале
               </span>
               <span className="deliveries-page__pill">
                 <strong>{batches.length}</strong> партий на{'\u00A0'}складе
@@ -132,7 +132,7 @@ export function DeliveriesPage() {
           {deliveries.length > 0 && (
             <section className="deliveries-history" aria-label="Журнал поставок">
               <div className="deliveries-history__head">
-                <h2 className="deliveries-history__title">Принятые за смену</h2>
+                <h2 className="deliveries-history__title">История поставок</h2>
                 <span className="deliveries-history__count">Всего: {deliveries.length}</span>
               </div>
 

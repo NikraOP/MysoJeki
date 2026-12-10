@@ -31,8 +31,12 @@ interface FlatBatchRow {
 }
 
 export function InventoryPage() {
-  const { products, batches, isLoading, error, refresh } = useWarehouse()
+  const { products, batches, isLoading, error, refresh, writeOffBatch } = useWarehouse()
   const [filters, setFilters] = useState<InventoryFilterState>(INITIAL_FILTERS)
+  const [writingOffId, setWritingOffId] = useState<string | null>(null)
+  const [writeOffNotice, setWriteOffNotice] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  )
 
   const summaries = useMemo(
     () =>
@@ -142,6 +146,31 @@ export function InventoryPage() {
 
   const resetFilters = () => setFilters(INITIAL_FILTERS)
 
+  const handleWriteOff = async (
+    batchId: string,
+    productName: string,
+    unit: string,
+    deliveryNumber: string,
+  ) => {
+    if (writingOffId) return
+    setWritingOffId(batchId)
+    setWriteOffNotice(null)
+    try {
+      const res = await writeOffBatch(batchId)
+      setWriteOffNotice({
+        ok: true,
+        text: `Списано ${formatQty(res.writtenOffQuantity, unit)} (${productName}, ${deliveryNumber})`,
+      })
+    } catch (err) {
+      setWriteOffNotice({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Не удалось списать партию',
+      })
+    } finally {
+      setWritingOffId(null)
+    }
+  }
+
   const hasResults =
     filters.view === 'products'
       ? filteredProducts.length > 0
@@ -196,6 +225,22 @@ export function InventoryPage() {
         <AsyncState isLoading={isLoading} error={error} onRetry={() => void refresh()} />
       ) : (
         <>
+          {writeOffNotice && (
+            <div
+              className={`inventory-writeoff-banner inventory-writeoff-banner--${writeOffNotice.ok ? 'ok' : 'error'}`}
+              role="status"
+            >
+              <span>{writeOffNotice.text}</span>
+              <button
+                type="button"
+                className="inventory-writeoff-banner__close"
+                onClick={() => setWriteOffNotice(null)}
+              >
+                Скрыть
+              </button>
+            </div>
+          )}
+
           {batches.length === 0 && (
             <div className="inventory-page__notice">
               <div>
@@ -364,6 +409,23 @@ export function InventoryPage() {
                             </span>
                             <div className="inventory-batches__status">
                               <ExpiryBadge daysLeft={batch.daysLeft} status={batch.status} />
+                              {batch.status === 'expired' && (
+                                <button
+                                  type="button"
+                                  className="inventory-writeoff-btn"
+                                  disabled={writingOffId === batch.id}
+                                  onClick={() =>
+                                    void handleWriteOff(
+                                      batch.id,
+                                      product.name,
+                                      product.unit,
+                                      batch.deliveryNumber,
+                                    )
+                                  }
+                                >
+                                  {writingOffId === batch.id ? 'Списываем...' : 'Списать'}
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))}
@@ -421,6 +483,23 @@ export function InventoryPage() {
 
                   <div className="batch-list__status">
                     <ExpiryBadge daysLeft={batch.daysLeft} status={batch.status} />
+                    {batch.status === 'expired' && (
+                      <button
+                        type="button"
+                        className="inventory-writeoff-btn"
+                        disabled={writingOffId === batch.id}
+                        onClick={() =>
+                          void handleWriteOff(
+                            batch.id,
+                            product.name,
+                            product.unit,
+                            batch.deliveryNumber,
+                          )
+                        }
+                      >
+                        {writingOffId === batch.id ? 'Списываем...' : 'Списать'}
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

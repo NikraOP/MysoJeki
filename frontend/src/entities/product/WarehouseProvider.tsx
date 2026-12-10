@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ApiError,
   createOrder,
   createSupply,
   fetchBatches,
   fetchDishes,
+  fetchOrders,
   fetchProducts,
+  fetchSupplies,
+  writeOffBatch as writeOffBatchApi,
   type ApiDish,
   type ApiMissingIngredient,
+  type ApiOrderHistory,
+  type ApiWriteOffResponse,
 } from '@/shared/api'
 import { getProductMeta } from './productMeta'
 import type {
@@ -21,11 +26,6 @@ import type {
   WriteOffShortage,
 } from './types'
 import { WarehouseContext } from './warehouseContext'
-
-interface LocalBatchMeta {
-  deliveryNumber: string
-  receivedAt: string
-}
 
 function formatApiError(err: unknown): string {
   if (err instanceof ApiError) {
@@ -60,18 +60,20 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([])
   const [batches, setBatches] = useState<ProductBatch[]>([])
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([])
-  const [orders, setOrders] = useState<SessionOrderRecord[]>([])
+  const [serverOrders, setServerOrders] = useState<ApiOrderHistory[]>([])
+  const [rejectedOrders, setRejectedOrders] = useState<SessionOrderRecord[]>([])
   const [dishes, setDishes] = useState<ApiDish[]>([])
   const [stopList, setStopList] = useState<ApiDish[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const batchMetaRef = useRef<Record<string, LocalBatchMeta>>({})
 
   const fetchSnapshot = useCallback(async () => {
-    const [apiProducts, apiBatches, apiDishes] = await Promise.all([
+    const [apiProducts, apiBatches, apiDishes, apiSupplies, apiOrders] = await Promise.all([
       fetchProducts(),
       fetchBatches(),
       fetchDishes(),
+      fetchSupplies(),
+      fetchOrders(),
     ])
 
     return {
@@ -85,19 +87,29 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
           image: meta.image,
         }
       }),
-      batches: apiBatches.map((b) => {
-        const id = String(b.batchId)
-        const local = batchMetaRef.current[id]
-        return {
-          id,
-          productId: String(b.productId),
-          deliveryNumber: local?.deliveryNumber ?? `Партия #${id}`,
-          receivedAt: local?.receivedAt ?? null,
-          expiresAt: b.expiresAt,
-          quantity: b.quantity,
-          serverDaysLeft: b.daysLeft,
-        }
-      }),
+      batches: apiBatches.map((b) => ({
+        id: String(b.batchId),
+        productId: String(b.productId),
+        deliveryNumber: b.supplyNumber || `Партия #${b.batchId}`,
+        receivedAt: b.supplyDate || null,
+        expiresAt: b.expiresAt,
+        quantity: b.quantity,
+        serverDaysLeft: b.daysLeft,
+      })),
+      deliveries: apiSupplies.map((supply) => ({
+        id: String(supply.supplyId),
+        deliveryNumber: supply.number,
+        receivedAt: supply.supplyDate,
+        batches: supply.items.map((item, idx) => ({
+          id: `${supply.supplyId}-${idx}`,
+          productId: String(item.productId),
+          deliveryNumber: supply.number,
+          receivedAt: supply.supplyDate,
+          expiresAt: item.expiresAt,
+          quantity: item.quantity,
+        })),
+      })),
+      serverOrders: apiOrders,
       dishes: apiDishes,
       stopList: apiDishes.filter((d) => !d.available),
     }
@@ -107,6 +119,8 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     (data: Awaited<ReturnType<typeof fetchSnapshot>>) => {
       setProducts(data.products)
       setBatches(data.batches)
+      setDeliveries(data.deliveries)
+      setServerOrders(data.serverOrders)
       setDishes(data.dishes)
       setStopList(data.stopList)
       setError(null)
@@ -157,21 +171,14 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
           })),
         })
 
-        const createdBatches: ProductBatch[] = res.batches.map((b) => {
-          const id = String(b.batchId)
-          batchMetaRef.current[id] = {
-            deliveryNumber,
-            receivedAt: input.receivedAt,
-          }
-          return {
-            id,
-            productId: String(b.productId),
-            deliveryNumber,
-            receivedAt: input.receivedAt,
-            expiresAt: b.expiresAt,
-            quantity: b.quantity,
-          }
-        })
+        const createdBatches: ProductBatch[] = res.batches.map((b) => ({
+          id: String(b.batchId),
+          productId: String(b.productId),
+          deliveryNumber,
+          receivedAt: input.receivedAt,
+          expiresAt: b.expiresAt,
+          quantity: b.quantity,
+        }))
 
         const record: DeliveryRecord = {
           id: String(res.supplyId),
@@ -180,9 +187,21 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
           batches: createdBatches,
         }
 
-        setDeliveries((prev) => [record, ...prev])
         await refresh()
         return record
+      } catch (err) {
+        throw new Error(formatApiError(err))
+      }
+    },
+    [refresh],
+  )
+
+  const writeOffBatch = useCallback(
+    async (batchId: string): Promise<ApiWriteOffResponse> => {
+      try {
+        const res = await writeOffBatchApi(batchId)
+        await refresh()
+        return res
       } catch (err) {
         throw new Error(formatApiError(err))
       }
@@ -220,8 +239,8 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     [products, refresh],
   )
 
-  const addOrderRecord = useCallback((record: SessionOrderRecord) => {
-    setOrders((prev) => [record, ...prev])
+  const addRejectedOrder = useCallback((record: SessionOrderRecord) => {
+    setRejectedOrders((prev) => [record, ...prev])
   }, [])
 
   const value = useMemo(
@@ -229,29 +248,33 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
       products,
       batches,
       deliveries,
-      orders,
+      serverOrders,
+      rejectedOrders,
       dishes,
       stopList,
       isLoading,
       error,
       refresh,
       addDelivery,
+      writeOffBatch,
       placeOrder,
-      addOrderRecord,
+      addRejectedOrder,
     }),
     [
       products,
       batches,
       deliveries,
-      orders,
+      serverOrders,
+      rejectedOrders,
       dishes,
       stopList,
       isLoading,
       error,
       refresh,
       addDelivery,
+      writeOffBatch,
       placeOrder,
-      addOrderRecord,
+      addRejectedOrder,
     ],
   )
 
