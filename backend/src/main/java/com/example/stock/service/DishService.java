@@ -74,6 +74,12 @@ public class DishService {
     private DishAvailabilityDto toAvailability(Dish dish,
                                                List<DishIngredient> ingredients,
                                                Map<Long, Integer> usable) {
+        // Блюдо без состава готовить нечем. Заказ такое блюдо тоже не примет,
+        // поэтому показываем его недоступным, даже если список недостающих пуст.
+        if (ingredients.isEmpty()) {
+            return new DishAvailabilityDto(dish.getId(), dish.getName(), false, List.of());
+        }
+
         List<MissingIngredient> missing = ingredients.stream()
                 .sorted(Comparator.comparing(DishIngredient::getId))
                 .filter(ingredient -> usableOf(ingredient, usable) < ingredient.getQuantity())
