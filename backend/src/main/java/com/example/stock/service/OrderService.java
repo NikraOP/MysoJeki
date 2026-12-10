@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -178,7 +179,10 @@ public class OrderService {
         }
 
         // Шаг 7. Сохраняем заказ и его строки.
-        CustomerOrder order = customerOrderRepository.save(new CustomerOrder(LocalDateTime.now(clock)));
+        // Время без долей секунды, как описано в docs/API.md.
+        CustomerOrder order = customerOrderRepository.save(
+                new CustomerOrder(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS))
+        );
 
         List<OrderItemDto> items = new ArrayList<>();
         for (OrderItemRequest item : request.items()) {
