@@ -2,7 +2,7 @@
 
 Базовый адрес при локальном запуске: `http://localhost:8080`.
 
-Все запросы и ответы в формате JSON. Поля в camelCase. Даты в формате `YYYY-MM-DD`.
+Все запросы и ответы в формате JSON. Поля в camelCase. Даты в формате `YYYY-MM-DD`, кроме `createdAt` у заказов: там дата и время `YYYY-MM-DDTHH:mm:ss`.
 
 Интерактивная документация, когда сервер запущен: `http://localhost:8080/swagger-ui/index.html`.
 
@@ -145,6 +145,36 @@
 - 400 `PRODUCT_NOT_FOUND` — в `details` список неизвестных `productId`;
 - 400 `VALIDATION_ERROR` — в `details` поле и текст, например `"items[0].quantity": "должно быть больше 0"`.
 
+### GET /api/supplies
+
+История поставок: все поставки, новые сверху (по дате поставки, при одинаковой дате выше та, что создана позже). Пустой список `[]`, если поставок нет.
+
+В каждой позиции `quantity` — исходное количество партии при поставке, а не текущий остаток. Текущий остаток смотрите в `/api/batches` и `/api/stock`.
+
+Ответ 200:
+
+```json
+[
+  {
+    "supplyId": 2,
+    "number": "S-002",
+    "supplyDate": "2026-12-09",
+    "items": [
+      {"productId": 1, "productName": "Говядина", "quantity": 5000, "shelfLifeDays": 7, "expiresAt": "2026-12-16"},
+      {"productId": 2, "productName": "Свинина", "quantity": 3000, "shelfLifeDays": 3, "expiresAt": "2026-12-12"}
+    ]
+  },
+  {
+    "supplyId": 1,
+    "number": "S-001",
+    "supplyDate": "2026-12-08",
+    "items": [
+      {"productId": 1, "productName": "Говядина", "quantity": 5000, "shelfLifeDays": 7, "expiresAt": "2026-12-15"}
+    ]
+  }
+]
+```
+
 ## Блюда
 
 ### GET /api/dishes
@@ -228,6 +258,34 @@
 - 400 `VALIDATION_ERROR` — пустой заказ, `null` в списке, `quantity` вне диапазона;
 - 503 `ORDERS_BUSY` — заказы обрабатываются слишком долго, попробуйте позже.
 
+### GET /api/orders
+
+История заказов: все заказы, новые сверху. Пустой список `[]`, если заказов нет.
+
+`createdAt` — дата и время создания заказа, например `2026-12-10T04:30:00`.
+
+Ответ 200:
+
+```json
+[
+  {
+    "orderId": 2,
+    "createdAt": "2026-12-10T04:30:00",
+    "items": [
+      {"dishId": 1, "name": "Фрикадельки в сливочном соусе с грибами", "quantity": 1},
+      {"dishId": 3, "name": "Мясо с картофельными дольками", "quantity": 2}
+    ]
+  },
+  {
+    "orderId": 1,
+    "createdAt": "2026-12-09T18:15:00",
+    "items": [
+      {"dishId": 2, "name": "Курица с грибами", "quantity": 1}
+    ]
+  }
+]
+```
+
 ## Коды ошибок
 
 | HTTP | code | Когда |
@@ -238,7 +296,7 @@
 | 400 | PRODUCT_NOT_FOUND | в поставке неизвестный продукт |
 | 400 | DISH_NOT_FOUND | в заказе неизвестное блюдо |
 | 404 | NOT_FOUND | такого адреса нет |
-| 405 | METHOD_NOT_ALLOWED | метод не поддерживается, например GET на `/api/orders` |
+| 405 | METHOD_NOT_ALLOWED | метод не поддерживается, например POST на `/api/stop-list` |
 | 409 | SUPPLY_NUMBER_EXISTS | номер поставки уже есть |
 | 409 | INSUFFICIENT_INGREDIENTS | не хватает продуктов для заказа |
 | 409 | DISH_WITHOUT_RECIPE | у блюда нет состава |
